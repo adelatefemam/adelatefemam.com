@@ -694,6 +694,23 @@ footer{background:#000;border-top:1px solid var(--line);color:#CFC4C7}
  .nav a:last-child{border:1px solid var(--line)}
 }
 @media(max-width:480px){.nav{grid-template-columns:1fr}}
+/* mobile menu: dedicated scroll area that always fits the visible screen */
+@media(max-width:1023px){
+ .nav.open{
+  max-height:calc(100vh - 100px);
+  max-height:calc(100dvh - 100px);
+  overflow-y:auto;overflow-x:hidden;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+  touch-action:pan-y;
+  align-content:start;grid-auto-rows:min-content;
+  padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));
+  scrollbar-width:thin;scrollbar-color:var(--red) transparent;
+ }
+ .nav.open::-webkit-scrollbar{width:4px}
+ .nav.open::-webkit-scrollbar-thumb{background:var(--red);border-radius:4px}
+ html.menu-open,html.menu-open body{overflow:hidden}
+}
 /* stats */
 #work .stats-row.sx{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:0 0 28px;max-width:none}
 #work .sx .stat{position:relative;background:#000;border:1px solid var(--line);border-radius:20px;padding:28px 32px;align-items:flex-start;gap:6px;flex:none;overflow:hidden}
@@ -787,7 +804,8 @@ section{padding:48px 0}
 @media(min-width:1024px) and (max-width:1240px){.brand img{height:32px}}
 @media(min-width:1024px){.hdr-actions .btn-sm span{display:inline}.hdr .btn-wa{display:inline-flex;white-space:nowrap}}
 @media(min-width:1024px) and (max-width:1160px){.brand img{height:30px}}
-@media(min-width:700px) and (max-width:1023px){.hdr .btn-wa{display:inline-flex;white-space:nowrap}.hdr .btn-wa span[data-i18n="wa_short"]{display:inline}.hdr-actions{justify-content:flex-start;gap:8px}.hdr-actions .menu-btn{margin-left:auto}}
+/* tablet uses the mobile header: language switch + centered logo + menu (WhatsApp button hidden) */
+}
 </style>
 <noscript><style>.rv{opacity:1;transform:none}</style></noscript>
 </head>
@@ -1290,8 +1308,22 @@ document.getElementById("langBtn").addEventListener("click",function(){setLang(l
 
 /* ---------- mobile menu ---------- */
 var nav=document.getElementById("nav"),mb=document.getElementById("menuBtn");
-function closeMenu(){nav.classList.remove("open");mb.setAttribute("aria-expanded","false")}
-mb.addEventListener("click",function(){var o=nav.classList.toggle("open");mb.setAttribute("aria-expanded",o?"true":"false")});
+function fitMenu(){
+  if(!nav.classList.contains("open")){nav.style.maxHeight="";return}
+  var vv=window.visualViewport,vh=vv?vv.height:window.innerHeight;
+  var top=nav.getBoundingClientRect().top;
+  nav.style.maxHeight=Math.max(160,Math.floor(vh-top-12))+"px";
+}
+function closeMenu(){nav.classList.remove("open");mb.setAttribute("aria-expanded","false");document.documentElement.classList.remove("menu-open");nav.style.maxHeight=""}
+mb.addEventListener("click",function(){
+  var o=nav.classList.toggle("open");
+  mb.setAttribute("aria-expanded",o?"true":"false");
+  document.documentElement.classList.toggle("menu-open",o);
+  if(o){nav.scrollTop=0;fitMenu()}else nav.style.maxHeight="";
+});
+window.addEventListener("resize",fitMenu);
+window.addEventListener("orientationchange",function(){setTimeout(fitMenu,250)});
+if(window.visualViewport)window.visualViewport.addEventListener("resize",fitMenu);
 nav.addEventListener("click",function(e){
   var a=e.target.closest("a");if(!a)return;
   var h=a.getAttribute("href");

@@ -709,7 +709,6 @@ footer{background:#000;border-top:1px solid var(--line);color:#CFC4C7}
  }
  .nav.open::-webkit-scrollbar{width:4px}
  .nav.open::-webkit-scrollbar-thumb{background:var(--red);border-radius:4px}
- html.menu-open,html.menu-open body{overflow:hidden}
 }
 /* stats */
 #work .stats-row.sx{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:0 0 28px;max-width:none}
@@ -1314,16 +1313,29 @@ function fitMenu(){
   var top=nav.getBoundingClientRect().top;
   nav.style.maxHeight=Math.max(160,Math.floor(vh-top-12))+"px";
 }
-function closeMenu(){nav.classList.remove("open");mb.setAttribute("aria-expanded","false");document.documentElement.classList.remove("menu-open");nav.style.maxHeight=""}
+function closeMenu(){nav.classList.remove("open");mb.setAttribute("aria-expanded","false");nav.style.maxHeight=""}
 mb.addEventListener("click",function(){
   var o=nav.classList.toggle("open");
   mb.setAttribute("aria-expanded",o?"true":"false");
-  document.documentElement.classList.toggle("menu-open",o);
   if(o){nav.scrollTop=0;fitMenu()}else nav.style.maxHeight="";
 });
 window.addEventListener("resize",fitMenu);
 window.addEventListener("orientationchange",function(){setTimeout(fitMenu,250)});
 if(window.visualViewport)window.visualViewport.addEventListener("resize",fitMenu);
+/* keep the page still while the menu is open: only the menu itself scrolls */
+function menuOpen(){return nav.classList.contains("open")}
+function stopOutside(e){
+  if(!menuOpen())return;
+  if(nav.contains(e.target)){
+    if(nav.scrollHeight<=nav.clientHeight+1&&e.cancelable)e.preventDefault();
+    return;
+  }
+  if(e.cancelable)e.preventDefault();
+}
+document.addEventListener("touchmove",stopOutside,{passive:false});
+document.addEventListener("wheel",stopOutside,{passive:false});
+/* tap outside the header closes the menu */
+document.addEventListener("click",function(e){if(menuOpen()&&!e.target.closest(".hdr"))closeMenu()});
 nav.addEventListener("click",function(e){
   var a=e.target.closest("a");if(!a)return;
   var h=a.getAttribute("href");

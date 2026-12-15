@@ -748,6 +748,30 @@ section{padding:48px 0}
 @media(max-width:900px){.hero{padding-top:20px;padding-bottom:36px}}
 @media(max-width:700px){section{padding:36px 0}#contact{padding-top:44px}}
 .me-photo{aspect-ratio:3/4!important}.me-photo img{object-fit:cover;object-position:center}
+/* why: compact profile card + one list panel */
+#why .why{grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:24px;align-items:stretch;max-width:980px;margin-inline:auto}
+#why .why .ticks{display:flex!important;flex-direction:column;gap:0;grid-template-columns:none!important;grid-auto-rows:auto;background:#000;border:1px solid var(--line);border-radius:20px;padding:6px 28px;margin:0}
+#why .why .ticks li,#why .why .ticks li:nth-child(n){grid-column:auto!important;flex:1 1 0;min-height:60px;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:12px 0;flex-direction:row;align-items:center;justify-content:flex-start;gap:18px;font-size:1.02rem;line-height:1.5;color:#fff}
+#why .why .ticks li:last-child{border-bottom:0}
+#why .why .ticks li:hover{border-color:var(--line);border-bottom-color:var(--line)}
+#why .why .ticks li::before{align-self:center;min-width:30px;height:auto;padding:0;background:none;border-radius:0;color:var(--red);font-size:1.05rem;font-weight:700}
+@media(max-width:860px){#why .why{grid-template-columns:1fr;max-width:460px}#why .why .ticks{padding:4px 20px}#why .why .ticks li,#why .why .ticks li:nth-child(n){flex:none;min-height:56px;font-size:.98rem}}
+/* B3: text cards with own surface, per-segment loading line, active step highlighted */
+#why .why .ticks{--n:46px;--g:18px;--rg:12px;background:none;border:0;padding:0;padding-inline-start:calc(var(--n) + var(--g));margin:0;display:flex!important;flex-direction:column;gap:var(--rg);position:relative}
+#why .why .ticks::before,#why .why .ticks::after{display:none}
+#why .why .ticks li,#why .why .ticks li:nth-child(n){position:relative;flex:1 1 0;min-height:64px;margin:0;padding:12px 22px;background:#000;border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:row;align-items:center;gap:0;font-size:1.06rem;line-height:1.45;color:#fff;transition:none}
+#why .why .ticks li::before{position:absolute;top:50%;margin:0;inset-inline-start:calc(-1 * (var(--n) + var(--g)));transform:translateY(-50%);width:var(--n);min-width:var(--n);height:var(--n);display:grid;place-items:center;border-radius:50%;background:var(--red);border:2px solid var(--red);color:#fff;font-size:.85rem;font-weight:700;padding:0;z-index:1;transition:none}
+#why .why .ticks li:not(:last-child)::after{content:"";position:absolute;width:2px;border-radius:2px;inset-inline-start:calc(-1 * (var(--g) + var(--n) / 2) - 1px);top:calc(50% + var(--n) / 2);height:calc(100% + var(--rg) - var(--n));background:linear-gradient(var(--red),var(--red)) 0 0/100% 100% no-repeat,var(--line);transition:background-size 1.4s linear}
+/* animated states (class .anim set by script) */
+#why .why .ticks.anim li::before{background:#000;border-color:var(--line);color:var(--muted)}
+#why .why .ticks.anim li:not(:last-child)::after{background-size:100% 0%,100% 100%}
+#why .why .ticks.anim li.done::before{background:var(--red);border-color:var(--red);color:#fff}
+#why .why .ticks.anim li.done:not(:last-child)::after,#why .why .ticks.anim li.run:not(:last-child)::after{background-size:100% 100%,100% 100%}
+#why .why .ticks.anim li.act{background:#4A0911;border-color:var(--red)}
+#why .why .ticks.anim li.act::before{background:#fff;border-color:#fff;color:#000}
+#why .why .ticks.anim li.act.done::before{background:#fff;border-color:#fff;color:#000}
+@media(max-width:860px){#why .why .ticks{--n:38px;--g:14px;--rg:10px}#why .why .ticks li,#why .why .ticks li:nth-child(n){flex:1 1 0;min-height:64px;padding:10px 16px;font-size:1rem}}
+@media(prefers-reduced-motion:reduce){#why .why .ticks li,#why .why .ticks li::before,#why .why .ticks li::after{transition:none!important}}
 </style>
 <noscript><style>.rv{opacity:1;transform:none}</style></noscript>
 </head>
@@ -1673,6 +1697,22 @@ document.addEventListener('click',function(e){var a=e.target.closest&&e.target.c
  var id=a.getAttribute('href').slice(1);if(!id)return;if(go(id,true)){e.preventDefault();if(history.pushState)history.pushState(null,'','#'+id)}},true);
 if(location.hash.length>1){var id=decodeURIComponent(location.hash.slice(1));
  var fix=function(){go(id,false)};window.addEventListener('load',function(){setTimeout(fix,120);setTimeout(fix,900)})}
+})();
+</script>
+<script>(function(){var t=document.querySelector('#why .ticks');if(!t||!('IntersectionObserver' in window)||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+var li=[].slice.call(t.children),T=1400,timers=[],vis=false,on=false;
+function clr(){timers.forEach(clearTimeout);timers=[]}
+function reset(){li.forEach(function(e){e.classList.remove('done','act','run')})}
+function at(f,ms){timers.push(setTimeout(f,ms))}
+function play(){clr();reset();var i=0;
+ (function step(){
+  li.forEach(function(e,k){e.classList.toggle('act',k===i)});
+  li[i].classList.add('done');
+  if(i<li.length-1){li[i].classList.add('run');at(function(){i++;step()},T)}
+  else{at(function(){li[i].classList.remove('act');at(function(){if(vis)play()},1800)},1800)}
+ })()}
+t.classList.add('anim');
+new IntersectionObserver(function(e){vis=e[0].isIntersecting;if(vis&&!on){on=true;play()}else if(!vis&&on){on=false;clr()}},{threshold:.3}).observe(t);
 })();
 </script>
 </body>

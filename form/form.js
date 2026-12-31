@@ -1,6 +1,6 @@
-/* Set to your approved submission endpoint when the backend is ready.
-   The form never displays success without an affirmative response. */
-const CONFIG = { submissionEndpoint: '' };
+/* Sends leads to Supabase (see config.js). Success is shown only after Supabase confirms the insert. */
+const CONFIG = window.SUPABASE_CONFIG || {};
+const configured = () => !!CONFIG.url && !!CONFIG.key && !CONFIG.url.includes('YOUR-') && !CONFIG.key.startsWith('YOUR_');
 const copy = {
  en:{
   heading:'Discuss Your Store Project',price:'Project Pricing',starting:'Starting from 7,000 EGP',scope:'For new Shopify store builds only.',detail:'The final quote depends on your project details, brand needs and the amount of work required.',
@@ -227,12 +227,14 @@ function payload(){
 form.addEventListener('submit',async e=>{
  e.preventDefault();if(busy||done||!validate())return;
  if(step<2){event('form_step_'+(step+1)+'_completed');step++;errors={};render();$('step-title').focus();return}
- if(!CONFIG.submissionEndpoint){$('status').textContent=c().unconfigured;event('form_submit_error');return}
+ if(!configured()){$('status').textContent=c().unconfigured;event('form_submit_error');return}
  busy=true;$('next').disabled=true;$('back').disabled=true;$('language').disabled=true;$('next').textContent=c().sending;$('status').textContent='';
  try{
-  const response=await fetch(CONFIG.submissionEndpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload())});
-  const result=await response.json();
-  if(!response.ok||result.saved!==true)throw Error('Save not confirmed');
+  const data=payload();
+  const response=await fetch(CONFIG.url.replace(/\/+$/,'')+'/rest/v1/client_leads',{method:'POST',
+   headers:{'Content-Type':'application/json',apikey:CONFIG.key,Prefer:'return=minimal'},
+   body:JSON.stringify({client_name:data.client_name,phone:data.whatsapp_e164,project_details:data.project_description||data.improvement_description,details:data})});
+  if(!response.ok)throw Error('Save failed '+response.status);
   done=true;try{sessionStorage.removeItem(draftKey)}catch{}event('form_submit_success');showSuccess();
  }catch{event('form_submit_error');$('status').textContent=c().retry}
  finally{busy=false;$('next').disabled=false;$('back').disabled=false;$('language').disabled=false;if(!done)$('next').textContent=c().send}

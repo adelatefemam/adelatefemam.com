@@ -86,7 +86,7 @@ function radios(key,label,options){
  return '<fieldset><legend>'+escape(label)+requiredMark+'</legend>'+options.map((v,i)=>'<label class="option"><input type="radio" name="'+key+'" value="'+i+'" '+(state[key]===String(i)?'checked':'')+' required>'+escape(v)+'</label>').join('')+'<div class="error" id="err-'+key+'">'+escape(errors[key]||'')+'</div></fieldset>';
 }
 function countryName(iso){return new Intl.DisplayNames([lang],{type:'region'}).of(iso)||iso}
-function flag(iso){return '<img class="flag" src="assets/flags/'+iso.toLowerCase()+'.svg" alt="" width="24" height="18">'}
+function flag(iso){return '<img class="flag" src="/form/flags/'+iso.toLowerCase()+'.svg" alt="" width="24" height="18">'}
 function countryPicker(){
  const [selected,code]=countries.find(([iso])=>iso===state.dialCountry)||countries.find(([iso])=>iso==='EG');
  const options=countries.map(([iso,dial])=>{

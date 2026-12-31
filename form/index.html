@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Adel Atef Emam | Form</title>
+  <link rel="icon" type="image/png" href="assets/favicon-48x48.png">
+  <link rel="stylesheet" href="form.css">
+  <script src="form.js" defer></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="header">
+      <div class="identity"><img src="assets/logo-mark.webp" alt="" width="314" height="69"><span lang="en" dir="ltr">Adel Atef Emam</span></div>
+      <button id="language" type="button" lang="ar">العربية</button>
+    </header>
+    <h1 id="heading"></h1>
+    <aside class="price" aria-labelledby="price-title">
+      <h2 id="price-title"></h2>
+      <strong id="price-value"></strong>
+      <p id="price-scope"></p>
+      <p id="price-detail"></p>
+    </aside>
+    <section id="form-area">
+      <ol class="progress" id="progress" aria-label="Progress"></ol>
+      <form id="brief" novalidate>
+        <h2 id="step-title" tabindex="-1"></h2>
+        <div id="fields"></div>
+        <p id="status" role="alert" aria-live="polite"></p>
+        <div class="actions">
+          <button id="back" type="button"></button>
+          <button id="next" type="submit"></button>
+        </div>
+      </form>
+    </section>
+    <section id="success" hidden tabindex="-1"></section>
+  </main>
+</body>
+</html>

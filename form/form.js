@@ -96,14 +96,8 @@ function countryPicker(){
  }).join('');
  return '<details class="country-picker"><summary aria-label="'+escape(c().dial)+'">'+flag(selected)+'<span>'+escape(countryName(selected))+' <b dir="ltr">+'+code+'</b></span><i aria-hidden="true"></i></summary><div class="country-panel"><input id="country-search" type="search" autocomplete="off" aria-label="'+escape(c().search)+'" placeholder="'+escape(c().search)+'"><div class="country-list">'+options+'</div><p class="hint country-empty" hidden>'+(lang==='ar'?'مفيش دول مطابقة.':'No matching countries.')+'</p></div></details>';
 }
-function render(){
- saveDraft();
- const t=c();document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';
- $('language').textContent=lang==='en'?'العربية':'English';$('language').lang=lang==='en'?'ar':'en';
- $('heading').textContent=t.heading;$('price-title').textContent=t.price;$('price-value').textContent=t.starting;$('price-scope').textContent=t.scope;$('price-detail').textContent=t.detail;
- $('progress').innerHTML=t.steps.map((v,i)=>'<li class="'+(i===step?'active':i<step?'complete':'')+'" '+(i===step?'aria-current="step"':'')+'>'+(i+1)+'. '+escape(v)+'</li>').join('');
- $('step-title').textContent=t.steps[step];$('back').textContent=t.back;$('back').hidden=step===0;$('next').textContent=step===2?t.send:t.next;
- $('status').textContent='';
+// أسئلة كل خطوة. أي سؤال تضيفه هنا بـ field أو select أو radios بيظهر تلقائيًا في ملف العميل
+function stepHtml(step,t){
  let html='';
  if(step===0){
   html=field('brand',t.brand,t.brandPh)+select('industry',t.industry,t.industries);
@@ -126,7 +120,42 @@ function render(){
   html+=field('name',t.name,t.namePh);
   html+='<fieldset><legend>'+escape(t.phone)+requiredMark+'</legend><div class="phone">'+countryPicker()+'<input type="tel" name="phone" autocomplete="tel-national" placeholder="'+escape(t.phonePh)+'" value="'+escape(state.phone||'')+'" dir="ltr" required></div><p class="hint"><svg width="18" height="18" class="whatsapp-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg> '+escape(t.phoneHint)+'</p><div class="error" id="err-phone">'+escape(errors.phone||'')+'</div></fieldset>';
  }
- fields.innerHTML=html;
+ return html;
+}
+// لقطة من الأسئلة والإجابات زي ما العميل شافها وقت الإرسال (بالعربي)
+function collectAnswers(){
+ const current=lang,answers=[];
+ lang='ar';
+ try{
+  const t=copy.ar,box=document.createElement('div');
+  const clean=el=>{if(!el)return '';const x=el.cloneNode(true);x.querySelectorAll('.required-mark,input').forEach(n=>n.remove());return x.textContent.trim()};
+  t.steps.forEach((section,index)=>{
+   box.innerHTML=stepHtml(index,t);
+   box.querySelectorAll('.field,fieldset').forEach(el=>{
+    const control=el.querySelector('input[name]:not([type="search"]),textarea[name]');
+    if(!control)return;
+    const key=control.name,raw=String(state[key]??'').trim();
+    let label=clean(el.querySelector('legend,.control-label,label')),value=raw,type='text';
+    if(el.querySelector('.choice-picker'))value=clean(el.querySelector('[data-choice][data-value="'+raw+'"]'));
+    else if(control.type==='radio'){const option=[...el.querySelectorAll('input[type="radio"]')].find(x=>x.value===raw);value=option?clean(option.parentElement):''}
+    else if(key==='phone'){const code=countries.find(x=>x[0]===state.dialCountry)?.[1]||'';value='+'+code+raw.replace(/\D/g,'').replace(/^0+/,'');type='phone'}
+    else if(key==='date'){value=isoDate(raw);type='date'}
+    else if(control.type==='url')type='url';
+    answers.push({key,section,label,type,value:value||null});
+   });
+  });
+ }finally{lang=current}
+ return answers;
+}
+function render(){
+ saveDraft();
+ const t=c();document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';
+ $('language').textContent=lang==='en'?'العربية':'English';$('language').lang=lang==='en'?'ar':'en';
+ $('heading').textContent=t.heading;$('price-title').textContent=t.price;$('price-value').textContent=t.starting;$('price-scope').textContent=t.scope;$('price-detail').textContent=t.detail;
+ $('progress').innerHTML=t.steps.map((v,i)=>'<li class="'+(i===step?'active':i<step?'complete':'')+'" '+(i===step?'aria-current="step"':'')+'>'+(i+1)+'. '+escape(v)+'</li>').join('');
+ $('step-title').textContent=t.steps[step];$('back').textContent=t.back;$('back').hidden=step===0;$('next').textContent=step===2?t.send:t.next;
+ $('status').textContent='';
+ fields.innerHTML=stepHtml(step,t);
  fitTextareas();
 }
 function clearKeys(keys){keys.forEach(k=>{delete state[k];delete errors[k]})}
@@ -230,7 +259,7 @@ form.addEventListener('submit',async e=>{
  if(!configured()){$('status').textContent=c().unconfigured;event('form_submit_error');return}
  busy=true;$('next').disabled=true;$('back').disabled=true;$('language').disabled=true;$('next').textContent=c().sending;$('status').textContent='';
  try{
-  const data=payload();
+  const data={...payload(),answers:collectAnswers()};
   const response=await fetch(CONFIG.url.replace(/\/+$/,'')+'/rest/v1/client_leads',{method:'POST',
    headers:{'Content-Type':'application/json',apikey:CONFIG.key,Prefer:'return=minimal'},
    body:JSON.stringify({client_name:data.client_name,phone:data.whatsapp_e164,project_details:data.project_description||data.improvement_description,details:data})});
